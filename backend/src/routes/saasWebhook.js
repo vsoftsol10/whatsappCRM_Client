@@ -1,3 +1,4 @@
+
 // // ============================================
 // // SAAS WHATSAPP WEBHOOK (multi-tenant)
 // // ============================================
@@ -27,6 +28,7 @@
 // const { sendTextMessage } = require("../services/whatsappService");
 // const { getAutoReply } = require("../services/aiService");
 // const { handleAiHandoff } = require("../services/ai/handoffService");
+// const { captureLeadFromChat } = require("../services/ai/leadCaptureService");
 // const { canCompanySendMessages } = require("../utils/companyAccess");
 // const { emitToCompany } = require("../socket");
 
@@ -174,6 +176,12 @@
 //   if (result.handoff) {
 //     await handleAiHandoff(conversation);
 //   }
+
+//   // Turn a genuine enquiry into a CRM lead. Runs in the background and
+//   // never blocks or breaks the reply.
+//   captureLeadFromChat(conversation.id).catch((err) => {
+//     console.error("Lead capture pipeline failed:", err);
+//   });
 
 //   console.log("SaaS auto-reply sent:", botMessage.id);
 //   return "done";
@@ -527,6 +535,8 @@
 //             metaMessageId: message.id,
 //             messageType,
 //             imageUrl,
+//             // WhatsApp sends context.id when the customer tagged ("replied to") a message
+//             replyToMetaId: message.context?.id,
 //           }
 //         );
 
@@ -917,6 +927,8 @@
 
 
 
+
+
 // ============================================
 // SAAS WHATSAPP WEBHOOK (multi-tenant)
 // ============================================
@@ -1209,15 +1221,24 @@ const processWebhookChange = async (field, value) => {
         reason,
       });
 
-      if (metaTemplateId) {
+      // Only statuses that exist in our TemplateStatus enum. Meta also sends
+      // FLAGGED / REINSTATED / IN_APPEAL / PENDING_DELETION, which would make
+      // Prisma throw. The sync job (jobs/templateStatusSync.js) covers those.
+      const ALLOWED_TEMPLATE_STATUSES = ["PENDING", "APPROVED", "REJECTED", "PAUSED", "DISABLED"];
+
+      if (metaTemplateId && ALLOWED_TEMPLATE_STATUSES.includes(newStatus)) {
         try {
-          await prisma.template.updateMany({
+          const result = await prisma.template.updateMany({
             where: { metaTemplateId },
             data: {
               status: newStatus,
-              rejectionReason: newStatus === "REJECTED" ? reason : null,
+              rejectionReason:
+                newStatus === "REJECTED" && reason && reason !== "NONE"
+                  ? reason
+                  : null,
             },
           });
+          console.log("Template webhook rows updated:", result.count);
         } catch (error) {
           console.error(
             "Failed to update template status from webhook:",

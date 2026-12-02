@@ -1,3 +1,4 @@
+
 // const dns = require("dns");
 // dns.setDefaultResultOrder("ipv4first");
 
@@ -66,6 +67,10 @@
 //   startAutoBackupScheduler,
 // } = require("./jobs/autoBackupScheduler");
 
+// const {
+//   startBillingReconcileScheduler,
+// } = require("./jobs/billingReconcileScheduler");
+
 // const app = express();
 
 // // ======================================================
@@ -75,7 +80,7 @@
 // // Use the configured CRM frontend origin(s), rather than reflecting any
 // // requesting origin. FRONTEND_URL may contain comma-separated origins.
 // const allowedFrontendOrigins = (
-//   process.env.FRONTEND_URL || "https://crm.vatupcrm.in"
+//   process.env.FRONTEND_URL || "https://crm.vatupcrm.in" || "http://localhost:5173/"
 // )
 //   .split(",")
 //   .map((origin) => origin.trim().replace(/\/$/, ""))
@@ -303,11 +308,17 @@
 //   // Automatic backup scheduler
 //   startAutoBackupScheduler();
 
+//   // Billing reconciliation (payments <-> subscriptions)
+//   startBillingReconcileScheduler();
+
 //   console.log(
 //     "FRONTEND_URL:",
 //     process.env.FRONTEND_URL
 //   );
 // });
+
+
+
 
 
 const dns = require("dns");
@@ -373,6 +384,10 @@ const {
 const {
   startCampaignScheduler,
 } = require("./jobs/campaignScheduler");
+
+const {
+  startTemplateStatusSync,
+} = require("./jobs/templateStatusSync");
 
 const {
   startAutoBackupScheduler,
@@ -607,6 +622,7 @@ httpServer.listen(PORT, () => {
 
   startInstagramTokenRefreshJob();
   startCampaignScheduler();
+  startTemplateStatusSync();
 
   // Knowledge Base search setup
   ensureKbSearchSetup().catch((error) =>

@@ -1,3 +1,4 @@
+
 // import { Menu } from "lucide-react";
 // import GlobalSearch from "./GlobalSearch";
 // import NotificationButton from "./NotificationButton";
@@ -23,7 +24,7 @@
 //         <button
 //           type="button"
 //           onClick={onMenuClick}
-//           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-700 transition hover:bg-[#159A4B]/10 lg:hidden"
+//           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-700 transition hover:bg-[#159A4B]/10 md:hidden"
 //           aria-label="Open sidebar"
 //         >
 //           <Menu size={20} />
@@ -60,6 +61,8 @@
 
 
 
+
+
 import { Menu } from "lucide-react";
 import GlobalSearch from "./GlobalSearch";
 import NotificationButton from "./NotificationButton";
@@ -78,6 +81,9 @@ function TopHeader({ onMenuClick }) {
 
   const displayName = user?.name?.trim() || "User";
 
+  // Always show only the first name in the header (e.g. "Mohamed").
+  const firstName = displayName.split(/\s+/)[0] || displayName;
+
   return (
     <header className="sticky top-0 z-30 flex h-20 shrink-0 items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 sm:px-6 lg:px-8">
       {/* Left: menu button (mobile) + fixed welcome message */}
@@ -95,7 +101,7 @@ function TopHeader({ onMenuClick }) {
           className="hidden max-w-[260px] truncate text-xl font-bold text-slate-900 sm:block lg:max-w-[340px] lg:text-2xl"
           title={`Welcome, ${displayName}`}
         >
-          Welcome, <span className="text-[#159A4B]">{displayName}</span>
+          Welcome, <span className="text-[#159A4B]">{firstName}</span>
         </h1>
       </div>
 
