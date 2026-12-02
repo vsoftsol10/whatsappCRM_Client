@@ -47,29 +47,35 @@ const paragraph = (html) =>
 const smallText = (html) =>
   `<p style="margin:0 0 14px 0;font-family:${FONT};font-size:13px;line-height:1.65;color:#666666;">${html}</p>`;
 
-// Light grey box with "label   value" rows (used for login details)
+// Light grey box with rows (used for login details).
+// The label sits ABOVE the value, so a long email or password never
+// gets squeezed or pushed off-screen on a phone.
 const detailsBox = (rows) => `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
          style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;margin:18px 0;">
     <tr>
-      <td style="padding:14px 18px;">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-          ${rows
-            .map(
-              (row) => `
+      <td class="box-pad" style="padding:8px 18px;">
+        ${rows
+          .map(
+            (row, index) => `
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
-            <td width="170" style="width:170px;padding:5px 12px 5px 0;font-family:${FONT};font-size:15px;color:#555555;white-space:nowrap;vertical-align:top;">${esc(
+            <td style="padding:10px 0;${
+              index < rows.length - 1 ? "border-bottom:1px solid #e5e7eb;" : ""
+            }">
+              <div style="font-family:${FONT};font-size:12px;line-height:1.4;color:#6b7280;text-transform:uppercase;letter-spacing:0.4px;">${esc(
                 row.label
-              )}</td>
-            <td style="padding:5px 0;font-family:${
-              row.mono ? "'Courier New',Courier,monospace" : FONT
-            };font-size:15px;color:#111111;${
-                row.mono ? "font-weight:bold;" : ""
-              }word-break:break-all;vertical-align:top;">${esc(row.value)}</td>
-          </tr>`
-            )
-            .join("")}
-        </table>
+              )}</div>
+              <div style="margin-top:3px;font-family:${
+                row.mono ? "'Courier New',Courier,monospace" : FONT
+              };font-size:15px;line-height:1.5;color:#111111;${
+              row.mono ? "font-weight:bold;" : ""
+            }word-break:break-all;">${esc(row.value)}</div>
+            </td>
+          </tr>
+        </table>`
+          )
+          .join("")}
       </td>
     </tr>
   </table>`;
@@ -106,6 +112,14 @@ const layout = ({ preheader = "", title, bodyHtml }) => `<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(title)}</title>
+  <style>
+    @media only screen and (max-width: 600px) {
+      .outer-pad { padding: 14px 8px !important; }
+      .card-pad  { padding: 22px 18px !important; }
+      .box-pad   { padding: 6px 14px !important; }
+      .logo-img  { width: 190px !important; }
+    }
+  </style>
 </head>
 <body style="margin:0;padding:0;background:#f4f4f5;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${esc(
@@ -114,21 +128,21 @@ const layout = ({ preheader = "", title, bodyHtml }) => `<!DOCTYPE html>
 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f4f5">
     <tr>
-      <td align="center" style="padding:28px 12px;">
+      <td class="outer-pad" align="center" style="padding:28px 12px;">
 
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
                style="max-width:560px;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;">
           <tr>
-            <td style="padding:32px 36px;">
+            <td class="card-pad" style="padding:32px 36px;">
 
               <!-- Logo -->
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td align="center" style="padding-bottom:20px;border-bottom:1px solid #e5e7eb;">
-                    <img src="${esc(getLogoUrl())}" alt="${esc(
+                    <img class="logo-img" src="${esc(getLogoUrl())}" alt="${esc(
   BRAND_NAME
-)}" width="260"
-                         style="display:block;width:260px;max-width:100%;height:auto;border:0;margin:0 auto;" />
+)}" width="240"
+                         style="display:block;width:240px;max-width:100%;height:auto;border:0;margin:0 auto;font-family:${FONT};font-size:16px;color:#111111;" />
                   </td>
                 </tr>
               </table>
