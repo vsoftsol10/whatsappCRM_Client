@@ -2,3 +2,11 @@ backend.zip
 frontend.zip
 server-ours.txt
 server-theirs.txt
+
+.env
+.env.*
+!.env.example
+
+.env
+.env.*
+!.env.example
