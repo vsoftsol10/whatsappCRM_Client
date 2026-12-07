@@ -1,10 +1,4 @@
-// backend/src/jobs/autoBackupScheduler.js  (NEW FILE)
-//
-// Checks every hour whether any company's automatic backup is due.
-// Same style as campaignScheduler.js. No new npm package needed.
-//
-// To switch the whole feature off without changing code, put this in .env:
-//   AUTO_BACKUP_ENABLED=false
+
 
 const { runDueBackups } = require("../services/autoBackupService");
 

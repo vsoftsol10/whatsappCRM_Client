@@ -1,20 +1,4 @@
-// ============================================
-// WHAT IS A SHORT MESSAGE ABOUT?
-// ============================================
-// A customer who gets a campaign often answers with something short:
-// "how much is this?", "tell me more", "is it available?". The words
-// alone say nothing, the campaign message does.
-//
-// This finds that message, in this order:
-//   1. the message the customer TAGGED ("replied to") in WhatsApp /
-//      Messenger / Instagram (saved as Message.replyToMetaId)
-//   2. otherwise the latest message the BUSINESS sent (sender "AGENT":
-//      campaigns and human replies; the AI's own replies are "BOT" and
-//      are skipped) within the last KB_CONTEXT_WINDOW_HOURS (default 72)
-//
-// TENANT / CHAT ISOLATION: every lookup filters on conversationId, which
-// the server takes from the conversation row. A tag id that belongs to
-// another chat (or another company) can never be found.
+
 
 const prisma = require("../../config/prisma");
 

@@ -1,16 +1,4 @@
-// ======================================================
-// SHARED PHONE HELPER FOR ADAPTERS
-// ======================================================
-// Shopify / WooCommerce / WordPress forms send phone numbers in
-// free-text formats: "+91 98765-43210", "098765 43210", "(555) 123 4567".
-// The CRM matches customers by EXACT phone string, so every adapter
-// must output the same format. This produces digits only, in the same
-// style your WhatsApp code uses (e.g. 919876543210).
-//
-// ASSUMPTION: a bare 10-digit number starting with 6-9 is treated as an
-// Indian mobile and gets "91" added. Change DEFAULT_COUNTRY_CODE (or set
-// env DEFAULT_PHONE_COUNTRY_CODE) if most of your customers are elsewhere.
-// ======================================================
+
 
 const DEFAULT_COUNTRY_CODE = process.env.DEFAULT_PHONE_COUNTRY_CODE || "91";
 

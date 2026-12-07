@@ -1,13 +1,6 @@
 const prisma = require("../config/prisma");
 
-// ============================================
-// MATCH A WEBHOOK PHONE NUMBER TO A SAVED ACCOUNT
-// ============================================
-// Meta's account_update webhook sends "phone_number" in one format
-// (e.g. "919876543210") while we save display_phone_number from the
-// Graph API in another (e.g. "+91 98765 43210"). A plain string
-// comparison misses these, so a phone-side disconnect never reached
-// the CRM. Here we compare digits only.
+
 
 const digitsOnly = (value) => String(value ?? "").replace(/\D/g, "");
 

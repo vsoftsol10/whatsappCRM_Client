@@ -1,13 +1,4 @@
-// ============================================
-// KNOWLEDGE BASE - SHARED RULES
-// ============================================
-// Limits and validation used by BOTH the admin screen API
-// (controllers/knowledgeBaseController.js) and the file import
-// (services/kbImportService.js), so a row is valid or invalid
-// the same way everywhere.
 
-// Entries one company may keep. Search stays fast with the index
-// (tested to 20,000); raise or lower with KB_MAX_ENTRIES_PER_COMPANY.
 const MAX_ENTRIES_PER_COMPANY =
   Number(process.env.KB_MAX_ENTRIES_PER_COMPANY) > 0
     ? Number(process.env.KB_MAX_ENTRIES_PER_COMPANY)

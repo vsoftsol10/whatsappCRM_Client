@@ -1,16 +1,4 @@
-// ============================================
-// KNOWLEDGE BASE - SEARCH INDEX SETUP
-// ============================================
-// The AI search reads KbEntry."searchVector" (a PostgreSQL full-text vector
-// with a GIN index, declared in schema.prisma so `prisma db push` creates
-// the column and the index).
-//
-// This file installs the part Prisma cannot describe: a trigger that keeps
-// the vector in sync whenever an entry is inserted or its title / keywords /
-// content change, and fills the vector for rows that don't have one yet.
-//
-// It is idempotent (safe to run any number of times) and runs automatically
-// when the server starts. Also available as:  npm run kb:setup-search
+
 
 const prisma = require("../../config/prisma");
 

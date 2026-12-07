@@ -1,23 +1,3 @@
-// ============================================================
-// META MEDIA UPLOAD SERVICE
-// ============================================================
-// A template with an IMAGE / VIDEO / DOCUMENT header cannot be submitted
-// to Meta with just a URL string. Meta requires a sample file to be
-// uploaded through its Resumable Upload API first, which returns a
-// short-lived "handle" — that handle is what goes into the template's
-// HEADER component as `example.header_handle` at submission time.
-//
-// Docs: https://developers.facebook.com/docs/graph-api/guides/upload
-//
-// Flow:
-//   1. Download the source image (the URL the user entered as the
-//      header content) so we have raw bytes + content type + size.
-//   2. POST /{app-id}/uploads  -> returns an upload session id
-//      ("upload:xxxxxxxx").
-//   3. POST /{upload-session-id} with the raw bytes and
-//      "file_offset: 0" -> returns { h: "<handle>" }.
-//   4. Return that handle to the caller so it can be placed in
-//      example.header_handle when creating the template.
 
 const axios = require("axios");
 

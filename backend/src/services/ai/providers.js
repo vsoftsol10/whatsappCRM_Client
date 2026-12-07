@@ -1,13 +1,4 @@
-// ============================================
-// AI PROVIDER REGISTRY
-// ============================================
-// To add a new provider, add one entry here. Providers that speak the
-// OpenAI "chat completions" format (type: "openai") need nothing else.
-// Providers with their own format (type: "anthropic") are handled in
-// aiService.js.
-//
-// `models` are only suggestions shown in the UI. Customers can type
-// any model name their account has access to.
+
 
 const PROVIDERS = {
   GEMINI: {

@@ -1,8 +1,4 @@
-// Helpers for showing customer phone numbers.
-// The backend stores Indian numbers with the 91 country code (e.g. 919840011201).
 
-// "919840011201" -> "9840011201". Only strips 91 when the number is 12 digits,
-// so a 10-digit number that happens to start with 91 is left alone.
 export function toLocalPhone(phone) {
   const digits = String(phone || "").replace(/\D/g, "");
 

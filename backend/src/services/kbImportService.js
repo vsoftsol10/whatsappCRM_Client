@@ -1,23 +1,3 @@
-// ============================================
-// KNOWLEDGE BASE - CSV / EXCEL IMPORT
-// ============================================
-// Lets a company admin load a whole catalog or FAQ sheet at once.
-//
-//   previewImport(...)  reads the file and says what WOULD happen (changes nothing)
-//   applyImport(...)    does it, in one database transaction
-//
-// TENANT ISOLATION: companyId always comes from the logged-in admin's token.
-// Existing entries are matched by title ONLY among that company's own rows,
-// and every write below filters on companyId (including the bulk UPDATE).
-//
-// File rules
-//   - .csv, .xlsx or .xls, first sheet only, first row = column names
-//   - needs a title column (Name / Title / Product / Question ...)
-//   - description column optional (Description / Details / Answer ...)
-//   - Category, Keywords (or Tags) and Active columns are optional
-//   - ANY other column (Price, Size, Stock ...) is added to the answer text
-//     as "Price: 450", so product sheets work as they are
-//   - rows with the same title (ignoring capitals) are one entry; the last wins
 
 const XLSX = require("xlsx");
 const prisma = require("../config/prisma");

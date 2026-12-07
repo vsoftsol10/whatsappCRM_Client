@@ -2,15 +2,7 @@ const dns = require("dns");
 const net = require("net");
 const https = require("https");
 
-// ============================================
-// SSRF PROTECTION FOR CUSTOM AI ENDPOINTS
-// ============================================
-// Customers may point the CUSTOM provider at their own
-// OpenAI-compatible URL. Without protection that would let them make
-// the server call internal addresses (localhost, cloud metadata,
-// private networks). We therefore:
-//   1. only allow https URLs with a public hostname, and
-//   2. re-check the resolved IP at connection time (blocks DNS tricks).
+
 
 const isPrivateIPv4 = (ip) => {
   const [a, b] = ip.split(".").map(Number);

@@ -1,8 +1,3 @@
-// backend/src/jobs/campaignScheduler.js  (NEW FILE)
-//
-// Checks the database every minute for campaigns that are SCHEDULED and whose
-// scheduledAt time has arrived, then sends them automatically.
-// No new npm package needed.
 
 const {
   processScheduledCampaigns,

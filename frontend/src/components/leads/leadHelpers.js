@@ -1,8 +1,4 @@
-// Shared constants + helpers for the Leads module UI.
-// (Components live in leadUi.jsx - kept separate so React fast-refresh
-// keeps working, same split as taskHelpers.js / taskUi.jsx.)
 
-// Values are what the API stores, labels are what the user sees.
 export const LEAD_STATUS_OPTIONS = [
   { value: "NEW", label: "New" },
   { value: "CONTACTED", label: "Contacted" },

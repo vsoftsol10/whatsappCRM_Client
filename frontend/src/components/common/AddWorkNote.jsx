@@ -2,20 +2,6 @@ import { useState } from "react";
 import { StickyNote } from "lucide-react";
 import toast from "react-hot-toast";
 
-/**
- * Create-only Work Note box for Edit modals.
- *
- * Unlike <WorkNotes /> (used in View modals, which lists notes with
- * edit/delete), this only lets the employee add a new note — no list,
- * no edit, no delete. Works identically for Lead, Task, and Ticket
- * modules; the parent just passes the entity id and the matching
- * "add" API function.
- *
- * Props:
- * - entityId: id of the Lead / Task / Ticket the note belongs to
- * - addNote:  (entityId, note) => Promise<{ data: WorkNote }>
- * - onAdded:  optional callback fired after a note is added successfully
- */
 export default function AddWorkNote({ entityId, addNote, onAdded }) {
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);

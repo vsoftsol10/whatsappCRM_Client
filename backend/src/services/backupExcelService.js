@@ -1,17 +1,6 @@
 const XLSX = require("xlsx");
 
-/**
- * Builds a human-readable Excel workbook from the same data
- * that goes into the JSON backup.
- *
- * - IDs are replaced by names (customer, employee, lead...)
- * - Enum values are shown as "In Progress" instead of "IN_PROGRESS"
- * - Dates are real Excel dates in Indian time (IST)
- * - Phone numbers stay text so Excel does not turn them into 9.19E+11
- *
- * The JSON zip is still created for technical restore.
- * This file is for normal customers / business users.
- */
+
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const DATE_FORMAT = "dd-mmm-yyyy hh:mm AM/PM";

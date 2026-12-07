@@ -1,13 +1,4 @@
-// backend/src/jobs/billingReconcileScheduler.js  (NEW FILE)
-//
-// Every 30 minutes, compares Razorpay payments with our Payment and
-// Subscription records and fixes / reports mismatches.
-// No new npm package needed.
-//
-// Optional .env:
-//   BILLING_RECONCILE_ENABLED=false         -> turn the job off
-//   BILLING_RECONCILE_INTERVAL_MIN=30       -> how often it runs
-//   BILLING_RECONCILE_LOOKBACK_HOURS=72     -> how far back it looks in Razorpay
+
 
 const {
   runBillingReconciliation,

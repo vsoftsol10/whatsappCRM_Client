@@ -1,8 +1,4 @@
-// frontend/src/components/templates/TemplateButtonsEditor.jsx   (NEW FILE)
-//
-// 1. default export  -> <TemplateButtonsEditor />  add / edit / remove buttons
-// 2. TemplateButtonsPreview -> shows buttons the way WhatsApp displays them
-// 3. validateTemplateButtons -> same rules as the backend, to warn early
+
 
 import { Phone, ExternalLink, Reply, Copy, Trash2 } from "lucide-react";
 

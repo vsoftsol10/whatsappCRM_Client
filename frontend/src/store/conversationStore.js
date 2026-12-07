@@ -14,10 +14,40 @@ import {
 // Id of the newest fetchConversations() call (older answers are ignored)
 let latestListFetchId = 0;
 
-const useConversationStore = create((set) => ({
+// How many chats one page holds, and the most a background refresh reloads
+const CONVERSATION_PAGE_SIZE = 30;
+const CONVERSATION_REFRESH_MAX = 200;
+
+// Turns the page's list settings into API parameters
+const buildListParams = (query, extra = {}) => ({
+  limit: CONVERSATION_PAGE_SIZE,
+  channel: query.channel || undefined,
+  search: query.search || undefined,
+  unread: query.unread ? "true" : undefined,
+  ...extra,
+});
+
+// Keeps the "unread chats" number in step with local changes
+const unreadDelta = (state, delta) =>
+  state.unreadTotal === null || state.unreadTotal === undefined
+    ? {}
+    : { unreadTotal: Math.max(0, state.unreadTotal + delta) };
+
+const useConversationStore = create((set, get) => ({
   conversations: [],
   conversation: null,
   loading: false,
+
+  // PAGING
+  // listQuery = what the open page asked for ({ channel, search, unread }).
+  // null = load every conversation (Facebook / Instagram inbox).
+  // undefined = no page has asked for the list yet (nothing to refresh)
+  listQuery: undefined,
+  hasMore: false,
+  nextCursor: null,
+  loadingMore: false,
+  total: 0,
+  unreadTotal: null,
 
   // ADD THESE
   selectedConversation: null,
@@ -31,25 +61,102 @@ const useConversationStore = create((set) => ({
   loading: false,
 
 
-  // GET ALL CONVERSATIONS
-  fetchConversations: async () => {
+  // GET CONVERSATIONS
+  //   fetchConversations({ channel, search, unread }) -> first page of that list
+  //   fetchConversations(null)                        -> every conversation
+  //   fetchConversations()                            -> refresh the current list
+  //                                                      (keeps what is already loaded)
+  fetchConversations: async (query) => {
+    // No page is showing the list yet, so there is nothing to refresh
+    if (query === undefined && get().listQuery === undefined) return;
+
     const requestId = ++latestListFetchId;
 
     try {
+      // A list given by the page replaces the saved one
+      if (query !== undefined) {
+        set({ listQuery: query });
+      }
+
+      const activeQuery = query === undefined ? get().listQuery : query;
+
       set({ loading: true });
 
-      const data = await getConversations();
+      let params = {};
+
+      if (activeQuery) {
+        // A refresh reloads as many chats as are already shown, so
+        // "Load more" is never lost when a new message arrives.
+        const shown = query === undefined ? get().conversations.length : 0;
+
+        params = buildListParams(activeQuery, {
+          limit: Math.min(
+            Math.max(CONVERSATION_PAGE_SIZE, shown),
+            CONVERSATION_REFRESH_MAX
+          ),
+        });
+      }
+
+      const data = await getConversations(params);
 
       // A newer request was started meanwhile - ignore this old answer
       if (requestId !== latestListFetchId) return;
 
+      const paging = data.pagination;
+
       set({
         conversations: data.conversations,
+        hasMore: paging?.hasMore ?? false,
+        nextCursor: paging?.nextCursor ?? null,
+        total: paging?.total ?? data.conversations.length,
+        unreadTotal: paging?.unreadTotal ?? null,
+        loadingMore: false,
         loading: false,
       });
     } catch (error) {
       console.error(error);
       if (requestId === latestListFetchId) set({ loading: false });
+    }
+  },
+
+  // LOAD MORE (next page of older chats)
+  fetchMoreConversations: async () => {
+    const { listQuery, hasMore, nextCursor, loadingMore } = get();
+
+    if (!listQuery || !hasMore || !nextCursor || loadingMore) return;
+
+    // If the list is refreshed meanwhile, this answer is out of date
+    const requestId = latestListFetchId;
+
+    set({ loadingMore: true });
+
+    try {
+      const data = await getConversations(
+        buildListParams(listQuery, {
+          beforeUpdatedAt: nextCursor.updatedAt,
+          beforeId: nextCursor.id,
+        })
+      );
+
+      if (requestId !== latestListFetchId) {
+        set({ loadingMore: false });
+        return;
+      }
+
+      set((state) => {
+        const have = new Set(state.conversations.map((item) => item.id));
+        const older = data.conversations.filter((item) => !have.has(item.id));
+
+        return {
+          conversations: [...state.conversations, ...older],
+          hasMore: data.pagination?.hasMore ?? false,
+          nextCursor: data.pagination?.nextCursor ?? null,
+          loadingMore: false,
+        };
+      });
+    } catch (error) {
+      console.error(error);
+      set({ loadingMore: false });
     }
   },
 
@@ -82,6 +189,9 @@ const useConversationStore = create((set) => ({
             : existing.unreadCount,
       };
 
+      const becameUnread =
+        !(existing.unreadCount > 0) && updated.unreadCount > 0;
+
       return {
         conversations: [
           updated,
@@ -89,6 +199,7 @@ const useConversationStore = create((set) => ({
             (conversation) => conversation.id !== conversationId
           ),
         ],
+        ...(becameUnread ? unreadDelta(state, 1) : {}),
       };
     });
 
@@ -171,16 +282,23 @@ const useConversationStore = create((set) => ({
     try {
       await markConversationAsRead(id);
 
-      set((state) => ({
-        conversations: state.conversations.map((conversation) =>
-          conversation.id === id
-            ? {
-                ...conversation,
-                unreadCount: 0,
-              }
-            : conversation
-        ),
-      }));
+      set((state) => {
+        const before = state.conversations.find(
+          (conversation) => conversation.id === id
+        );
+
+        return {
+          conversations: state.conversations.map((conversation) =>
+            conversation.id === id
+              ? {
+                  ...conversation,
+                  unreadCount: 0,
+                }
+              : conversation
+          ),
+          ...(before?.unreadCount > 0 ? unreadDelta(state, -1) : {}),
+        };
+      });
     } catch (error) {
       console.error(error);
     }
@@ -191,16 +309,23 @@ const useConversationStore = create((set) => ({
     try {
       await markConversationAsUnread(id);
 
-      set((state) => ({
-        conversations: state.conversations.map((conversation) =>
-          conversation.id === id
-            ? {
-                ...conversation,
-                unreadCount: 1,
-              }
-            : conversation
-        ),
-      }));
+      set((state) => {
+        const before = state.conversations.find(
+          (conversation) => conversation.id === id
+        );
+
+        return {
+          conversations: state.conversations.map((conversation) =>
+            conversation.id === id
+              ? {
+                  ...conversation,
+                  unreadCount: 1,
+                }
+              : conversation
+          ),
+          ...(before && !(before.unreadCount > 0) ? unreadDelta(state, 1) : {}),
+        };
+      });
     } catch (error) {
       console.error(error);
     }
@@ -228,11 +353,19 @@ const useConversationStore = create((set) => ({
     try {
       await deleteConversation(id);
 
-      set((state) => ({
-        conversations: state.conversations.filter(
-          (conversation) => conversation.id !== id
-        ),
-      }));
+      set((state) => {
+        const before = state.conversations.find(
+          (conversation) => conversation.id === id
+        );
+
+        return {
+          conversations: state.conversations.filter(
+            (conversation) => conversation.id !== id
+          ),
+          total: Math.max(0, (state.total || 0) - (before ? 1 : 0)),
+          ...(before?.unreadCount > 0 ? unreadDelta(state, -1) : {}),
+        };
+      });
     } catch (error) {
       console.error(error);
     }

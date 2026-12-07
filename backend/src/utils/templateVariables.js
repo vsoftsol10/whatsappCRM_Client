@@ -1,12 +1,4 @@
-// backend/src/utils/templateVariables.js
-//
-// Helpers for filling {{1}}, {{2}}, ... when a template is sent
-// DIRECTLY to customers (Templates page -> Send Template).
-//
-// Campaigns keep using their own logic in campaignController.js.
 
-// Same cleaning campaigns already apply: Meta rejects body parameters
-// that contain newlines/tabs or 4+ consecutive spaces (error 132018).
 const sanitizeTemplateParam = (text) =>
   String(text ?? "")
     .replace(/[\n\r\t]+/g, " ")

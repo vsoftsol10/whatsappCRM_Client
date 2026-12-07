@@ -1,20 +1,3 @@
-// ======================================================
-// src/services/integrationLimitService.js
-//
-// Plan limits for integrations:
-//   facebook  -> Facebook Pages
-//   instagram -> Instagram accounts (linked to a Page OR connected directly)
-//   website   -> Website integrations (Integration.provider = "WEBSITE")
-//   app       -> App integrations (every other Integration provider)
-//
-// Limit values come from SubscriptionPlan (managed in Super Admin):
-//   -1            = unlimited
-//   0             = not included in the plan
-//   N             = at most N
-//   null/undefined = no limit configured -> not enforced
-//
-// Disconnected / deleted items free their slot.
-// ======================================================
 const prisma = require("../config/prisma");
 
 const KINDS = {

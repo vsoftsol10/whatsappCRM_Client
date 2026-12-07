@@ -1,16 +1,4 @@
 
-// backend/src/services/autoBackupService.js  (NEW FILE)
-//
-// Automatic backups. This file does NOT build the Excel file itself -
-// it calls your existing createManualBackup() so the automatic backup is
-// exactly the same Excel file as the manual one (same sheets, same
-// excluded passwords/tokens).
-//
-// What this file does:
-//   1. Gives every ACTIVE company a default schedule (Weekly, ON).
-//   2. Finds companies whose backup is due and backs them up, ONE at a time.
-//   3. Deletes old AUTOMATIC backups beyond the company's "keep last N".
-//      MANUAL backups are never touched.
 
 const fs = require("fs");
 const path = require("path");

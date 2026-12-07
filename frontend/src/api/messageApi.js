@@ -15,11 +15,14 @@ export const sendMessage = async (messageData) => {
 // ===============================
 // GET MESSAGES BY CONVERSATION ID
 // ===============================
+// params (optional): limit, beforeCreatedAt, beforeId
 export const getMessagesByConversation = async (
-  conversationId
+  conversationId,
+  params = {}
 ) => {
   const response = await apiClient.get(
-    `/api/messages/${conversationId}`
+    `/api/messages/${conversationId}`,
+    { params }
   );
 
   return response.data;

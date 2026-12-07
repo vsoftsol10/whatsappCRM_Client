@@ -1,16 +1,4 @@
-// backend/src/services/backupFailureNotifier.js  (NEW FILE)
-//
-// Tells a company's ADMINS (in-app notification / bell icon only, NO email)
-// when an AUTOMATIC backup has failed.
-//
-// Safe by design:
-//   - It NEVER throws. A problem while notifying can never affect the
-//     backup scheduler or any other feature.
-//   - Anti-spam: a failed backup is retried every 6 hours, so each company
-//     is told at most once every 24 hours (NOTIFY_COOLDOWN_HOURS).
-//   - Admins are only ever looked up inside the failing company.
-//
-// No database change, no new npm package, no new .env value needed.
+
 
 const prisma = require("../config/prisma");
 const { notifyUser } = require("./notificationService");

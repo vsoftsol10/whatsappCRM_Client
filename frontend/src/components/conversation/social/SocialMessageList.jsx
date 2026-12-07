@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   FaEllipsisH,
   FaPen,
@@ -251,9 +251,54 @@ function Bubble({ message, theme, showAvatar, conversation, groupStart, showStat
 
 function SocialMessageList({ theme, conversation, messages = [], loading = false }) {
   const bottomRef = useRef(null);
+  const containerRef = useRef(null);
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  // Older messages (loaded on request, newest ones are loaded first)
+  const hasMore = useMessageStore((state) => state.hasMore);
+  const loadingOlder = useMessageStore((state) => state.loadingOlder);
+  const messagesConversationId = useMessageStore(
+    (state) => state.messagesConversationId
+  );
+  const fetchOlderMessages = useMessageStore(
+    (state) => state.fetchOlderMessages
+  );
+
+  // What the list looked like after the last update
+  const lastView = useRef({ first: null, last: null, length: 0, height: 0 });
+
+  const handleLoadOlder = () => {
+    // Remember how tall the list is, to keep the reader's place afterwards
+    lastView.current.height = containerRef.current?.scrollHeight || 0;
+    fetchOlderMessages(messagesConversationId);
+  };
+
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    const first = messages[0]?.id ?? null;
+    const last = messages[messages.length - 1]?.id ?? null;
+    const before = lastView.current;
+
+    // Older messages were added at the TOP of the same chat:
+    // stay where the reader was instead of jumping to the bottom.
+    const olderAdded =
+      !!el &&
+      before.first !== null &&
+      first !== before.first &&
+      last === before.last &&
+      messages.length > before.length;
+
+    if (olderAdded) {
+      el.scrollTop += el.scrollHeight - before.height;
+    } else {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+
+    lastView.current = {
+      first,
+      last,
+      length: messages.length,
+      height: el?.scrollHeight || 0,
+    };
   }, [messages]);
 
   const lastAgentIndex = (() => {
@@ -264,7 +309,24 @@ function SocialMessageList({ theme, conversation, messages = [], loading = false
   })();
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-white px-3 py-4 sm:px-5">
+    <div
+      ref={containerRef}
+      className="flex h-full flex-col overflow-y-auto bg-white px-3 py-4 sm:px-5"
+    >
+      {/* Older messages */}
+      {hasMore && messages.length > 0 && (
+        <div className="flex justify-center pb-2">
+          <button
+            type="button"
+            onClick={handleLoadOlder}
+            disabled={loadingOlder}
+            className="rounded-full bg-[#F0F2F5] px-4 py-1.5 text-xs font-semibold text-[#65676B] transition hover:bg-[#E4E6EB] disabled:opacity-60"
+          >
+            {loadingOlder ? "Loading..." : "Load older messages"}
+          </button>
+        </div>
+      )}
+
       {/* Profile intro, like the top of a real Messenger / Instagram thread */}
       {conversation && (
         <div className="flex flex-col items-center pb-4 pt-2">

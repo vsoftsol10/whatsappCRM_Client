@@ -1,14 +1,4 @@
-// frontend/src/components/backup/BackupSchedule.jsx
-//
-// "Automatic Backup" card shown on the Backup page.
-// Fully self-contained: it loads and saves its own settings, so the Backup
-// page does not need any extra state.
-//
-// GET /api/backup-settings   -> current schedule
-// PUT /api/backup-settings   -> save schedule
-//
-// NOTE: only the markup / classNames were redesigned. All state, API calls,
-// validation and payloads are exactly the same as before.
+
 
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";

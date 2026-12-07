@@ -3,8 +3,10 @@ import apiClient from "./apiClient";
 // ===============================
 // GET ALL CONVERSATIONS
 // ===============================
-export const getConversations = async () => {
-  const response = await apiClient.get("/api/conversations");
+// params (all optional - without them every conversation comes back):
+//   limit, beforeUpdatedAt, beforeId, channel, search, unread, customerId
+export const getConversations = async (params = {}) => {
+  const response = await apiClient.get("/api/conversations", { params });
   return response.data;
 };
 

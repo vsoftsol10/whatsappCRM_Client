@@ -3,36 +3,11 @@ const Razorpay = require("razorpay");
 const prisma = require("../config/prisma");
 const { handlePaid } = require("../controllers/billingWebhookController");
 
-// ======================================================
-// BILLING RECONCILIATION
-//
-// Makes sure every plan payment matches a subscription.
-// Runs from jobs/billingReconcileScheduler.js (and can be called by hand).
-//
-//  1) MISSED PAYMENTS (Razorpay -> our DB)  [FIXED]
-//     A payment captured in Razorpay that we have no Payment row for
-//     (browser closed AND webhook missed). The plan is activated using
-//     the same logic as the webhook.
-//
-//  2) PAYMENT <-> SUBSCRIPTION (our DB)
-//     - PAID payment not linked to a subscription ........ [FIXED]
-//     - ACTIVE subscription still PENDING/FAILED although
-//       its newest payment is PAID ........................ [FIXED]
-//     - payment points to a missing subscription ......... [REPORTED]
-//     - company plan / expiry differs from the subscription [REPORTED]
-//     - payment refunded in Razorpay but still PAID here .. [REPORTED]
-//
-// "Reported" = a notification to the Super Admin (once per 24 hours per
-// issue). Nothing is changed automatically for those.
-//
-// Separate from the customer Razorpay / Stripe integrations.
-// ======================================================
+
 
 const LOOKBACK_HOURS =
   Number(process.env.BILLING_RECONCILE_LOOKBACK_HOURS) || 72;
 
-// Payments newer than this are left alone: the browser callback or the
-// webhook is probably still processing them.
 const GRACE_MINUTES = 10;
 
 // DB checks look at payments made in the last N days
@@ -42,8 +17,6 @@ const REPORT_AGAIN_AFTER_MS = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 20; // 2000 payments per run is more than enough
 
-// In-memory, so the same problem is not reported every run.
-// (Resets when the server restarts - at worst one repeat notification.)
 const reported = new Map();
 const unresolved = new Map();
 

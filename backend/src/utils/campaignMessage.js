@@ -1,16 +1,4 @@
-// frontend/src/utils/campaignMessage.js
-//
-// Builds the message text to DISPLAY for a campaign.
-//
-// Why this exists:
-//   For template campaigns, `campaign.messageContent` is NOT the message.
-//   It is only the "Campaign Variable Content" - the value that gets
-//   filled into {{2}}. The real message is `campaign.template.content`.
-//
-// This mirrors how the backend fills the variables when sending
-// (campaignController.js -> sendToRecipients):
-//     {{1}} = customer's name   (different for every recipient)
-//     {{2}} = campaign.messageContent
+
 
 export const getCampaignMessageText = (campaign) => {
   if (!campaign) return "";

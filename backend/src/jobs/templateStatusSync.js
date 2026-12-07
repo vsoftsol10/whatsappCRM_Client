@@ -1,12 +1,4 @@
-// backend/src/jobs/templateStatusSync.js  (NEW FILE)
-//
-// Safety net for template status. Asks Meta for the REAL status of every
-// template that is still PENDING (or was never updated) and copies it into
-// our database. Heals missed webhooks and the "webhook arrived before the
-// row had its metaTemplateId" race.
-//
-// Also exported: syncTemplatesForCompany(companyId) - call it when the
-// Templates page is opened, or from a "Refresh status" button.
+
 
 const axios = require("axios");
 const prisma = require("../config/prisma");

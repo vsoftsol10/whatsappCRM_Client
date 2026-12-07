@@ -1,19 +1,4 @@
-// ======================================================
-// INTEGRATION AUTOMATION SETTINGS
-// ======================================================
-//
-// Single source of truth for what an Integration's
-// `settings` JSON column looks like, and what happens
-// when a field is missing (older integrations created
-// before this feature existed will have settings = null).
-//
-// Shape:
-// {
-//   autoCreateCustomer: boolean, // create a NEW customer when phone not found
-//   autoCreatePurchase: boolean, // record a Purchase row for the event
-//   allowedEventTypes: string[]  // [] / missing = allow every event type
-// }
-// ======================================================
+
 
 const DEFAULT_SETTINGS = {
   autoCreateCustomer: true,

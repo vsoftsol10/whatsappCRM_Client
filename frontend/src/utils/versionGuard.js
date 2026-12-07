@@ -1,5 +1,4 @@
-// If this page is running an OLDER build than the one on the server,
-// reload once so the newest files are used. Never loops.
+
 export function checkForNewBuild() {
   if (import.meta.env.DEV) return;
 

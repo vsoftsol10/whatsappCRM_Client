@@ -58,6 +58,15 @@ const FEATURE_CATALOG = [
     defaultOn: true,
   },
   {
+    key: "campaignSendsPerCustomer",
+    label: "Campaign sends per customer (same campaign)",
+    group: "Core",
+    type: "limit",
+    defaultLimit: null, // null = unlimited, so existing plans behave exactly as before
+    defaultOn: true,
+    hint: "How many times ONE campaign can be sent to the same customer. Untick Unlimited and enter e.g. 3.",
+  },
+  {
     key: "templates",
     label: "Templates",
     group: "Core",
@@ -226,6 +235,10 @@ const validateFeatureConfig = (input) => {
 
     if (f.key === "users" && parsed.value !== null && parsed.value < 1) {
       return "Users: the limit must be at least 1";
+    }
+
+    if (f.key === "campaignSendsPerCustomer" && parsed.value === 0) {
+      return "Campaign sends per customer: the limit must be at least 1";
     }
 
     if (f.type === "toggle+limit" && parsed.value === 0) {

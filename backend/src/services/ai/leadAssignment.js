@@ -1,9 +1,4 @@
-// ============================================
-// AUTO-ASSIGN NEW LEADS
-// ============================================
-// Shares new leads fairly between all active employees (role USER):
-// the employee who received a lead the longest time ago gets the next
-// one. An employee who never got a lead is picked first.
+
 
 const prisma = require("../../config/prisma");
 

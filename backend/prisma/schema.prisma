@@ -1000,6 +1000,10 @@ model CampaignRecipient {
   // Failure information
   failureReason String?
 
+  // How many times this campaign was successfully sent to this customer.
+  // Used for the plan limit "Campaign sends per customer".
+  sendCount Int @default(0)
+
   createdAt DateTime @default(now())
 
   ///////////////////////////////////////

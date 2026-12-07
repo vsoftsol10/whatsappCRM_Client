@@ -1,13 +1,4 @@
-// backend/src/utils/backupSchedule.js  (NEW FILE)
-//
-// Pure date logic for automatic backups. No database, no packages.
-//
-// Backups always run at a quiet hour of the night (default 2 AM India time),
-// no matter what the customer's own clock says.
-//
-// Optional .env settings (all have safe defaults, you do not need to add them):
-//   AUTO_BACKUP_HOUR=2                    hour of the day (0-23) to run backups
-//   AUTO_BACKUP_TZ_OFFSET_MINUTES=330     330 = India (UTC+5:30, no daylight saving)
+
 
 const clamp = (value, min, max, fallback) => {
   const n = Number(value);

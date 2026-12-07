@@ -1,6 +1,49 @@
 const jwt = require("jsonwebtoken");
 const prisma = require("../config/prisma");
 
+// ---------------------------------------------------------------------
+// Short-lived in-memory cache for the per-request user lookup, so every
+// API call does not need a database round trip. Same checks as before;
+// the cache is cleared whenever an employee is edited or deleted.
+// ---------------------------------------------------------------------
+const USER_CACHE_TTL_MS = 30 * 1000;
+const USER_CACHE_MAX = 5000;
+const userCache = new Map(); // userId -> { data, expires }
+
+const getUserForAuth = async (userId) => {
+  const hit = userCache.get(userId);
+
+  if (hit && hit.expires > Date.now()) {
+    return hit.data;
+  }
+
+  const data = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      companyId: true,
+      role: true,
+      status: true,
+    },
+  });
+
+  // Only cache real users (never cache "not found").
+  if (data) {
+    if (userCache.size >= USER_CACHE_MAX) {
+      userCache.clear();
+    }
+    userCache.set(userId, { data, expires: Date.now() + USER_CACHE_TTL_MS });
+  }
+
+  return data;
+};
+
+const invalidateUserCache = (userId) => {
+  if (userId) {
+    userCache.delete(userId);
+  }
+};
+
 const authMiddleware = async (req, res, next) => {
   try {
     // 1. Get token from header
@@ -40,15 +83,7 @@ const authMiddleware = async (req, res, next) => {
     let dbUser;
 
     try {
-      dbUser = await prisma.user.findUnique({
-        where: { id: decoded.userId },
-        select: {
-          id: true,
-          companyId: true,
-          role: true,
-          status: true,
-        },
-      });
+      dbUser = await getUserForAuth(decoded.userId);
     } catch (dbError) {
       // Database problem - do NOT answer 401, otherwise every user would be
       // logged out by the frontend during a short database outage.
@@ -88,3 +123,4 @@ const authMiddleware = async (req, res, next) => {
 };
 
 module.exports = authMiddleware;
+module.exports.invalidateUserCache = invalidateUserCache;

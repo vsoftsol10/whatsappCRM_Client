@@ -1,8 +1,4 @@
-// src/components/guide/ModuleGuideButton.jsx
-//
-// Small "?" icon for the top header. On every module page it opens that
-// module's guide video in a popup - so a user can watch it again whenever
-// they have a doubt. Shows nothing on pages that have no guide.
+
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";

@@ -1,3 +1,4 @@
+
 // const prisma = require("../config/prisma");
 // const { getDefaultBotEnabled } = require("../utils/botDefault");
 
@@ -200,6 +201,18 @@
 //       },
 //       include: {
 //         customer: true,
+//         // Which Instagram account / Facebook Page received this chat.
+//         // Only safe fields - never the access token.
+//         facebookPage: {
+//           select: {
+//             id: true,
+//             pageName: true,
+//             instagramAccountId: true,
+//             instagramUsername: true,
+//             connectionType: true,
+//             status: true,
+//           },
+//         },
 //       },
 //       orderBy: {
 //         updatedAt: "desc",
@@ -286,6 +299,17 @@
 //         },
 //         include: {
 //           customer: true,
+//           // Which Instagram account / Facebook Page received this chat.
+//           facebookPage: {
+//             select: {
+//               id: true,
+//               pageName: true,
+//               instagramAccountId: true,
+//               instagramUsername: true,
+//               connectionType: true,
+//               status: true,
+//             },
+//           },
 //           messages: {
 //             orderBy: {
 //               createdAt: "asc",
@@ -804,35 +828,155 @@ const createConversation = async (req, res) => {
 };
 
 // GET ALL CONVERSATIONS
+//
+// Without `limit` this works exactly as before (every conversation).
+// With `limit` it returns one page, newest first:
+//   limit, beforeUpdatedAt + beforeId (cursor = last row of the previous page),
+//   channel (WHATSAPP | MESSENGER | INSTAGRAM), search, unread, customerId
+const CONVERSATION_LIST_INCLUDE = {
+  customer: true,
+  // Which Instagram account / Facebook Page received this chat.
+  // Only safe fields - never the access token.
+  facebookPage: {
+    select: {
+      id: true,
+      pageName: true,
+      instagramAccountId: true,
+      instagramUsername: true,
+      connectionType: true,
+      status: true,
+    },
+  },
+};
+
 const getConversations = async (req, res) => {
   try {
-    const conversations = await prisma.conversation.findMany({
-      where: {
-        companyId: req.user.companyId,
-      },
-      include: {
-        customer: true,
-        // Which Instagram account / Facebook Page received this chat.
-        // Only safe fields - never the access token.
-        facebookPage: {
-          select: {
-            id: true,
-            pageName: true,
-            instagramAccountId: true,
-            instagramUsername: true,
-            connectionType: true,
-            status: true,
-          },
+    const companyId = req.user.companyId;
+
+    const pageSize = Math.min(parseInt(req.query.limit, 10) || 0, 100);
+
+    // ---------------------------------------------------------------
+    // Old behaviour: no paging, return everything
+    // ---------------------------------------------------------------
+    if (!pageSize) {
+      const conversations = await prisma.conversation.findMany({
+        where: {
+          companyId,
         },
-      },
-      orderBy: {
-        updatedAt: "desc",
-      },
-    });
+        include: CONVERSATION_LIST_INCLUDE,
+        orderBy: {
+          updatedAt: "desc",
+        },
+      });
+
+      return res.status(200).json({
+        success: true,
+        conversations,
+      });
+    }
+
+    // ---------------------------------------------------------------
+    // Paged
+    // ---------------------------------------------------------------
+    const { channel, customerId, beforeUpdatedAt, beforeId } = req.query;
+    const search = String(req.query.search || "").trim();
+    const unreadOnly =
+      req.query.unread === "true" || req.query.unread === "1";
+
+    // Part 1: company + channel (+ customer). Used for the unread total.
+    const baseWhere = { companyId };
+
+    if (channel === "WHATSAPP") {
+      // Same rule the screen uses: anything that is not Messenger /
+      // Instagram is treated as WhatsApp.
+      baseWhere.channel = { notIn: ["MESSENGER", "INSTAGRAM"] };
+    } else if (channel === "MESSENGER" || channel === "INSTAGRAM") {
+      baseWhere.channel = channel;
+    }
+
+    if (customerId) {
+      baseWhere.customerId = String(customerId);
+    }
+
+    // Part 2: search + unread filter. Used for the list and its total.
+    const filters = [];
+
+    if (unreadOnly) {
+      filters.push({ unreadCount: { gt: 0 } });
+    }
+
+    if (search) {
+      filters.push({
+        OR: [
+          { customer: { name: { contains: search, mode: "insensitive" } } },
+          { customer: { phone: { contains: search } } },
+          { phone: { contains: search } },
+          { contactName: { contains: search, mode: "insensitive" } },
+        ],
+      });
+    }
+
+    const filteredWhere = filters.length
+      ? { AND: [baseWhere, ...filters] }
+      : baseWhere;
+
+    // Part 3: "everything older than the last row I already have"
+    const cursorDate = beforeUpdatedAt ? new Date(beforeUpdatedAt) : null;
+    const hasCursor =
+      cursorDate && !Number.isNaN(cursorDate.getTime()) && beforeId;
+
+    const pageWhere = hasCursor
+      ? {
+          AND: [
+            filteredWhere,
+            {
+              OR: [
+                { updatedAt: { lt: cursorDate } },
+                { updatedAt: cursorDate, id: { lt: String(beforeId) } },
+              ],
+            },
+          ],
+        }
+      : filteredWhere;
+
+    // Totals are only needed for the first page (the screen keeps them)
+    const [rows, total, unreadTotal] = await Promise.all([
+      prisma.conversation.findMany({
+        where: pageWhere,
+        include: CONVERSATION_LIST_INCLUDE,
+        // id is added so chats with the same updatedAt never swap pages
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+        take: pageSize + 1,
+      }),
+
+      hasCursor
+        ? Promise.resolve(null)
+        : prisma.conversation.count({ where: filteredWhere }),
+
+      hasCursor
+        ? Promise.resolve(null)
+        : prisma.conversation.count({
+            where: { AND: [baseWhere, { unreadCount: { gt: 0 } }] },
+          }),
+    ]);
+
+    const hasMore = rows.length > pageSize;
+    const conversations = hasMore ? rows.slice(0, pageSize) : rows;
+    const last = conversations[conversations.length - 1];
 
     return res.status(200).json({
       success: true,
       conversations,
+      pagination: {
+        limit: pageSize,
+        hasMore,
+        nextCursor:
+          hasMore && last
+            ? { updatedAt: last.updatedAt, id: last.id }
+            : null,
+        total,
+        unreadTotal,
+      },
     });
   } catch (error) {
     console.error("Get conversations error:", error);

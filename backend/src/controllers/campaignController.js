@@ -1,5 +1,3 @@
-
-
 const prisma = require("../config/prisma");
 
 const {
@@ -20,6 +18,8 @@ const {
 } = require("../helpers/saasConversationHelper");
 
 const { logAction } = require("../services/auditLogService");
+// 👈 NEW: reads the plan limit "Campaign sends per customer" (set in Super Admin)
+const { getCompanyFeatureContext } = require("../services/planFeatureService");
 // 👈 NEW: extra parameters needed to send a template with a copy-code button
 const { buildButtonSendComponents } = require("../utils/templateButtons");
 // 👈 NEW: fills {{1}}, {{2}}, {{3}}... per customer for campaigns
@@ -144,6 +144,47 @@ const sendWithRetry = async (sendFn) => {
   return result;
 };
 
+// =====================================================
+// PLAN LIMIT: "Campaign sends per customer"
+// =====================================================
+// Set per plan in Super Admin (Plans -> Features & Limits).
+// Example: limit 3 => the SAME campaign reaches the SAME customer at most
+// 3 times. Only successful sends are counted (CampaignRecipient.sendCount).
+// No limit saved / Unlimited => returns null and nothing is blocked.
+const getSendCap = async (companyId) => {
+  try {
+    const ctx = await getCompanyFeatureContext(companyId, { fresh: true });
+    const limit = ctx?.config?.campaignSendsPerCustomer?.limit;
+
+    return Number.isInteger(limit) && limit > 0 ? limit : null;
+  } catch (error) {
+    console.error("Send cap lookup failed (nothing blocked):", error.message);
+    return null;
+  }
+};
+
+// Splits recipients into those who may still receive the campaign
+// and those who already reached the limit.
+const splitBySendCap = (recipients, cap) => {
+  if (!cap) return { allowed: recipients, skipped: [] };
+
+  const allowed = [];
+  const skipped = [];
+
+  recipients.forEach((recipient) => {
+    if ((recipient.sendCount || 0) >= cap) skipped.push(recipient);
+    else allowed.push(recipient);
+  });
+
+  return { allowed, skipped };
+};
+
+// Short text added to messages, e.g. " 5 customer(s) skipped (limit of 3 sends reached)."
+const skippedText = (skippedCount, cap) =>
+  skippedCount > 0
+    ? ` ${skippedCount} customer(s) skipped (limit of ${cap} send(s) per customer reached).`
+    : "";
+
 const sendToRecipients = async (
   campaign,
   recipientsToSend,
@@ -153,6 +194,14 @@ const sendToRecipients = async (
 ) => {
   let sentCount = 0;
   let failedCount = 0;
+
+  // 👈 NEW: drop customers who already received this campaign the maximum
+  // number of times allowed by the plan. This is the real safety check, so it
+  // also protects the scheduled campaigns and any double click.
+  const sendCap = await getSendCap(companyId);
+  const capSplit = splitBySendCap(recipientsToSend, sendCap);
+  recipientsToSend = capSplit.allowed;
+  const skippedCount = capSplit.skipped.length;
 
   // FIX: count DISTINCT variables by the highest number used, not how many
   // times {{n}} appears. "Hi {{1}} ... thanks {{1}}" is ONE variable, but the
@@ -313,7 +362,11 @@ const sendToRecipients = async (
         writes.push(
           prisma.campaignRecipient.updateMany({
             where: { id: { in: sentOutcomes.map((o) => o.recipient.id) } },
-            data: { status: "SENT", sentAt: new Date() },
+            data: {
+              status: "SENT",
+              sentAt: new Date(),
+              sendCount: { increment: 1 }, // 👈 NEW
+            },
           })
         );
 
@@ -365,7 +418,11 @@ const sendToRecipients = async (
         try {
           await prisma.campaignRecipient.update({
             where: { id: o.recipient.id },
-            data: { status: "SENT", sentAt: new Date() },
+            data: {
+              status: "SENT",
+              sentAt: new Date(),
+              sendCount: { increment: 1 }, // 👈 NEW
+            },
           });
 
           await prisma.message.create({
@@ -431,7 +488,7 @@ const sendToRecipients = async (
     }
   }
 
-  return { sentCount, failedCount };
+  return { sentCount, failedCount, skippedCount };
 };
 
 // =====================================================
@@ -1198,6 +1255,17 @@ exports.sendCampaign = async (req, res) => {
       });
     }
 
+    // 👈 NEW: plan limit "Campaign sends per customer"
+    const sendCap = await getSendCap(companyId);
+    const capCheck = splitBySendCap(targetRecipients, sendCap);
+
+    if (sendCap && capCheck.allowed.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Every selected customer has already received this campaign ${sendCap} time(s). Your plan allows ${sendCap} send(s) per customer for one campaign.`,
+      });
+    }
+
     // =====================================================
     // MARK CAMPAIGN AS SENDING
     // =====================================================
@@ -1228,11 +1296,12 @@ exports.sendCampaign = async (req, res) => {
     // so a big campaign never times out and the screen is not stuck waiting.
     res.status(200).json({
       success: true,
-      message: `Campaign sending started for ${targetRecipients.length} customer(s). Progress will update shortly.`,
+      message: `Campaign sending started for ${capCheck.allowed.length} customer(s). Progress will update shortly.${skippedText(capCheck.skipped.length, sendCap)}`,
       data: {
         campaignId: campaign.id,
         status: "SENDING",
-        recipientsThisRun: targetRecipients.length,
+        recipientsThisRun: capCheck.allowed.length,
+        skippedCount: capCheck.skipped.length, // 👈 NEW
       },
     });
 
@@ -1401,6 +1470,17 @@ exports.resendCampaign = async (req, res) => {
       });
     }
 
+    // 👈 NEW: plan limit "Campaign sends per customer"
+    const sendCap = await getSendCap(companyId);
+    const capCheck = splitBySendCap(campaign.recipients, sendCap);
+
+    if (sendCap && capCheck.allowed.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Every customer has already received this campaign ${sendCap} time(s). Your plan allows ${sendCap} send(s) per customer for one campaign.`,
+      });
+    }
+
     await prisma.campaign.update({
       where: { id: campaign.id },
       data: {
@@ -1418,11 +1498,12 @@ exports.resendCampaign = async (req, res) => {
     // Reply now, keep sending in the background (same as sendCampaign)
     res.status(200).json({
       success: true,
-      message: `Campaign resend started for ${campaign.recipients.length} customer(s). Progress will update shortly.`,
+      message: `Campaign resend started for ${capCheck.allowed.length} customer(s). Progress will update shortly.${skippedText(capCheck.skipped.length, sendCap)}`,
       data: {
         campaignId: campaign.id,
         status: "SENDING",
         totalRecipients: campaign.recipients.length,
+        skippedCount: capCheck.skipped.length, // 👈 NEW
       },
     });
 
@@ -1619,7 +1700,7 @@ exports.processScheduledCampaigns = async () => {
         continue;
       }
 
-      const { sentCount, failedCount } = await sendToRecipients(
+      const { sentCount, failedCount, skippedCount } = await sendToRecipients(
         campaign,
         campaign.recipients,
         whatsappAccount,
@@ -1643,7 +1724,9 @@ exports.processScheduledCampaigns = async () => {
       notifyAdmins({
         companyId: campaign.companyId,
         title: "Scheduled Campaign Sent",
-        message: `${campaign.name}: ${sentCount} sent, ${failedCount} failed.`,
+        message: `${campaign.name}: ${sentCount} sent, ${failedCount} failed${
+          skippedCount > 0 ? `, ${skippedCount} skipped (send limit reached)` : ""
+        }.`,
         type: "CAMPAIGN",
       }).catch(console.error);
     } catch (error) {
@@ -1658,4 +1741,3 @@ exports.processScheduledCampaigns = async () => {
     }
   }
 };
- 

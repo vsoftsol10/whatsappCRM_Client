@@ -1,12 +1,4 @@
-// Stores backup Excel files so they can be downloaded from ANY server.
-//
-// Why: the database (Supabase) is shared, but the old code saved the file on the
-// local disk of the one machine that ran the backup. Downloading from another
-// machine / after a redeploy then gave "Excel file is not available".
-//
-// Now the file goes to a PRIVATE Supabase Storage bucket. The DB column
-// `storagePath` holds "supabase:<bucket>/<object path>". If Supabase upload
-// fails, we fall back to the local disk so the backup is never lost.
+
 
 const fs = require("fs");
 const path = require("path");

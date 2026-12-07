@@ -1,8 +1,4 @@
-// src/hooks/usePlanFeatures.js
-//
-//   const { can, limitOf } = usePlanFeatures();
-//   can("leads")          -> true / false  (switch in Super Admin)
-//   limitOf("customers")  -> number, or null when unlimited
+
 import { useCallback } from "react";
 import { usePlanFeatureStore } from "../store/planFeatureStore";
 

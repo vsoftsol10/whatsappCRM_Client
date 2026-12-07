@@ -1,23 +1,3 @@
-// Machine-readable backup ("snapshot") used by RESTORE.
-//
-// WHY this exists:
-//   The Excel backup is made for people to READ. It shows names instead of IDs,
-//   "In Progress" instead of IN_PROGRESS, IST dates, and skips some columns - so
-//   it cannot be turned back into real database rows safely.
-//   The snapshot is the exact opposite: raw rows, real IDs, nothing prettified.
-//
-// WHAT is in it (only the company's CRM data):
-//   customers, chats + messages, leads (+notes), deals (+activities),
-//   tasks (+notes), tickets (+notes), campaigns (+recipients), template sends,
-//   customer<->service links, purchases.
-//
-// WHAT is NOT in it (and is never touched by a restore):
-//   team members / passwords, company profile, subscription & billing,
-//   WhatsApp / Facebook / integration credentials, message templates (they live
-//   at Meta too), AI settings, knowledge base, audit logs, notifications.
-//
-// Stored as gzipped JSON next to the Excel file (same private bucket).
-
 const zlib = require("zlib");
 
 const SNAPSHOT_VERSION = 1;

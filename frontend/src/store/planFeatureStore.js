@@ -1,9 +1,4 @@
-// src/store/planFeatureStore.js
-//
-// Which features the company's plan (Super Admin) has switched on,
-// the limits, and how much of each limit is used.
-// features = { leads: { enabled: true }, customers: { enabled: true, limit: 500 }, ... }
-// limit null = unlimited
+
 import { create } from "zustand";
 import { getMyFeatures } from "../api/subscriptionApi";
 

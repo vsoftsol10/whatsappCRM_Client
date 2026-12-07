@@ -1,13 +1,4 @@
-// frontend/src/utils/templateVariables.js
-//
-// Helpers for filling template variables ({{1}}, {{2}}, {{3}}...) in campaigns.
-//
-// A variable setting looks like:
-//   { source: "name" | "company" | "custom", value: "text for custom" }
-// and the settings of a whole template are an object keyed by variable number:
-//   { 1: { source: "name", value: "" }, 2: { source: "custom", value: "50% off" } }
 
-// Distinct variable numbers in the template body, e.g. [1, 2, 3]
 export const getVariableNumbers = (content) => {
   const numbers = [
     ...String(content || "").matchAll(/\{\{\s*(\d+)\s*\}\}/g),

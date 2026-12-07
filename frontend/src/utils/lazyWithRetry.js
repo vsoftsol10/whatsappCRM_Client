@@ -1,18 +1,4 @@
-// src/utils/lazyWithRetry.js
-//
-// Loads a page only when it is opened (lazy loading) and shows a small
-// spinner while that page's file downloads.
-//
-// SAFETY NET FOR NEW DEPLOYS
-// --------------------------
-// Every build gives page files new names (Campaigns-AbC123.js). A browser
-// that still has the OLD app open may ask for a page file that no longer
-// exists on the server. When that happens we reload the page so the newest
-// app is used.
-//
-// It can never reload in a loop: after one automatic reload we wait at least
-// 30 seconds before allowing another. If the file is still missing after the
-// reload, the normal "Something went wrong - Reload" screen is shown instead.
+
 import { Suspense, lazy, createElement } from "react";
 import PageLoader from "../components/PageLoader";
 

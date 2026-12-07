@@ -1,3 +1,4 @@
+
 // const prisma = require("../config/prisma");
 // const {
 //   sendTextMessage,
@@ -6,7 +7,10 @@
 // } = require("../services/whatsappService");
 // const { uploadBufferToCloudinary } = require("../services/cloudinaryService");
 // const { classifyMedia } = require("../middleware/mediaUploadMiddleware");
-// const { sendMessengerReply } = require("../helpers/messengerSend");
+// const {
+//   sendMessengerReply,
+//   sendMessengerMediaReply,
+// } = require("../helpers/messengerSend");
 
 // // SEND MESSAGE
 // const sendMessage = async (req, res) => {
@@ -356,6 +360,7 @@
 //       include: {
 //         customer: true,
 //         whatsappAccount: true,
+//         facebookPage: true,
 //       },
 //     });
 
@@ -366,15 +371,16 @@
 //       });
 //     }
 
-//     // Sending files is WhatsApp-only for now (Messenger and Instagram support text replies).
+//     // MESSENGER and INSTAGRAM chats send files through their own helper.
+//     // WhatsApp chats skip this and continue exactly as before.
 //     if (
 //       conversation.channel === "MESSENGER" ||
 //       conversation.channel === "INSTAGRAM"
 //     ) {
-//       return res.status(400).json({
-//         success: false,
-//         message:
-//           "Sending files is not supported on Messenger or Instagram yet. Please send a text message.",
+//       return sendMessengerMediaReply(res, conversation, {
+//         file,
+//         media,
+//         caption,
 //       });
 //     }
 
@@ -735,18 +741,57 @@ const getMessagesByConversation = async (req, res) => {
       });
     }
 
-    const messages = await prisma.message.findMany({
+    // Optional paging. Without `limit` every message is returned, as before.
+    // With `limit` the NEWEST messages are returned (oldest -> newest, so the
+    // response order is the same as always). To load older ones, send
+    // beforeCreatedAt + beforeId of the oldest message already shown.
+    const pageSize = Math.min(parseInt(req.query.limit, 10) || 0, 200);
+
+    if (!pageSize) {
+      const messages = await prisma.message.findMany({
+        where: {
+          conversationId: conversation.id,
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+      });
+
+      return res.status(200).json({
+        success: true,
+        messages,
+      });
+    }
+
+    const { beforeCreatedAt, beforeId } = req.query;
+    const cursorDate = beforeCreatedAt ? new Date(beforeCreatedAt) : null;
+    const hasCursor =
+      cursorDate && !Number.isNaN(cursorDate.getTime()) && beforeId;
+
+    const rows = await prisma.message.findMany({
       where: {
         conversationId: conversation.id,
+        ...(hasCursor
+          ? {
+              OR: [
+                { createdAt: { lt: cursorDate } },
+                { createdAt: cursorDate, id: { lt: String(beforeId) } },
+              ],
+            }
+          : {}),
       },
-      orderBy: {
-        createdAt: "asc",
-      },
+      // newest first so "take" keeps the latest ones; reversed below
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: pageSize + 1,
     });
+
+    const hasMore = rows.length > pageSize;
+    const messages = (hasMore ? rows.slice(0, pageSize) : rows).reverse();
 
     res.status(200).json({
       success: true,
       messages,
+      hasMore,
     });
   } catch (error) {
     console.error(error);

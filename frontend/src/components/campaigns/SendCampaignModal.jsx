@@ -171,7 +171,7 @@ export default function SendCampaignModal({
     try {
       setLoading(true);
 
-      await sendCampaign(campaign.id, selectedCustomers);
+      const sendResult = await sendCampaign(campaign.id, selectedCustomers);
 
       // Refresh "Already Sent" status after sending.
       await fetchSentCustomers();
@@ -180,7 +180,12 @@ export default function SendCampaignModal({
       setSelectedCustomers([]);
 
       // Show a toast (same as the other modules) and close the drawer
-      toast.success("Campaign sent successfully!");
+      // If some customers were skipped because of the plan limit, show the server message
+      toast.success(
+        sendResult?.data?.skippedCount > 0
+          ? sendResult.message
+          : "Campaign sent successfully!"
+      );
       onClose();
     } catch (error) {
       console.log("Campaign Send Error:", error);

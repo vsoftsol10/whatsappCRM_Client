@@ -1,15 +1,4 @@
-// backend/src/utils/templateButtons.js   (NEW FILE)
-//
-// Everything about WhatsApp TEMPLATE BUTTONS in one place:
-//   1. validateTemplateButtons()  - checks Meta's rules, returns clean buttons
-//   2. toMetaButtonsComponent()   - the BUTTONS block sent to Meta for approval
-//   3. buildButtonSendComponents()- the extra parameters needed when SENDING
-//
-// A button is stored on the Template (Template.buttons, JSON) like this:
-//   { type: "PHONE_NUMBER", text: "Call us",     phoneNumber: "+919876543210" }
-//   { type: "URL",          text: "Pay Now",     url: "https://pay.example.com/abc" }
-//   { type: "QUICK_REPLY",  text: "Interested" }
-//   { type: "COPY_CODE",    example: "SAVE20" }
+
 
 const MAX_BUTTONS = 10;
 const MAX_TEXT_LENGTH = 25;

@@ -1,17 +1,4 @@
-// ============================================================
-// LinkifiedText
-// Shows message text and turns every web address in it into a
-// clickable link that opens in a new tab.
-//
-// Works for:  https://example.com/abc   http://example.com
-//             www.example.com/page      (opened as https://)
-//
-// Safe by design: it only ever builds React elements (no
-// dangerouslySetInnerHTML) and only http / https links are made
-// clickable, so a message cannot inject a "javascript:" link.
-// ============================================================
 
-// A link starts with http(s):// or www. and runs until whitespace.
 const URL_REGEX = /((?:https?:\/\/|www\.)[^\s<>]+)/gi;
 
 // Punctuation that usually belongs to the sentence, not to the link,

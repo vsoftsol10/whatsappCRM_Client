@@ -1,18 +1,6 @@
 const crypto = require("crypto");
 
-// ============================================
-// SECRET ENCRYPTION (AES-256-GCM)
-// ============================================
-// Used to store customers' third-party AI API keys safely. A leaked
-// database dump alone is NOT enough to read the keys; the encryption
-// secret lives only in the server environment.
-//
-// Secret used (first one that exists):
-//   1. AI_KEY_ENCRYPTION_SECRET   <- recommended, set your own long random string
-//   2. JWT_SECRET                 <- fallback
-//
-// IMPORTANT: if the secret changes later, previously saved keys can no
-// longer be decrypted and customers must paste their keys again.
+
 
 const PREFIX = "enc:v1:";
 

@@ -1,20 +1,3 @@
-// ============================================
-// COMPANY KNOWLEDGE BASE -> AI AUTO-REPLY
-// ============================================
-// Finds the entries of ONE company that are relevant to a customer's
-// message and turns them into a block for the AI system prompt.
-//
-// TENANT ISOLATION (the most important rule of this file):
-//   - companyId is a REQUIRED argument of every function here.
-//   - It must come from the server (the conversation row in the database),
-//     NEVER from the customer's message or any request body.
-//   - Every query below filters on "companyId". There is no query that
-//     reads this table without it.
-//
-// Search: PostgreSQL full-text search with the language-neutral "simple"
-// config (works for English and Indian languages alike, no stemming
-// surprises), with a substring ("contains") fallback so partial words and
-// scripts the tokenizer splits badly still match.
 
 const prisma = require("../../config/prisma");
 

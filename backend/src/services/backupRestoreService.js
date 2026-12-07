@@ -1,19 +1,3 @@
-// Restores ONE company's CRM data from one of ITS OWN backups.
-//
-// Safety rules (each one is enforced in code AND covered by a test):
-//   1. companyId always comes from the logged-in admin's token, never the body.
-//   2. The backup must belong to that company, and every row inside the
-//      snapshot must carry that company's id - otherwise nothing is touched.
-//   3. The snapshot is fully validated BEFORE any change is made.
-//   4. A safety backup of the CURRENT data is taken first, so a restore can
-//      itself be undone. If it cannot be created, the restore does not start.
-//   5. Everything is deleted/re-inserted inside ONE database transaction, and
-//      row counts are verified before it commits. Any failure = full rollback,
-//      the company keeps exactly the data it had.
-//   6. Every delete is filtered by this company's id. Other companies, team
-//      members, passwords, billing, WhatsApp credentials and templates are
-//      never touched.
-//   7. Only one restore can run per company at a time.
 
 const prisma = require("../config/prisma");
 const { readBackupFile, deleteBackupFile } = require("./backupStorage");

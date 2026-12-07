@@ -1,5 +1,4 @@
-// src/components/tour/TakeTourButton.jsx
-// Optional: drop this anywhere (header, profile menu, settings) to replay the tour.
+
 import { Compass } from "lucide-react";
 import { startProductTour } from "../../store/tourStore";
 

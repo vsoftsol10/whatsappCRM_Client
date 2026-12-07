@@ -1,9 +1,4 @@
-// ============================================
-// SUPPORT CHATBOT - LLM CALL
-// ============================================
-// One function that talks to the chosen provider and, unlike the
-// auto-reply code, also returns TOKEN USAGE so cost can be monitored.
-// Uses Node's built-in fetch (Node 18+), so no extra package is needed.
+
 
 const { getProvider } = require("./providers");
 

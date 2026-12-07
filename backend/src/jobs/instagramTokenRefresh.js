@@ -1,11 +1,4 @@
-// ============================================================
-// INSTAGRAM TOKEN REFRESH JOB
-// Instagram Login tokens last 60 days. We refresh any token that
-// expires within 15 days, once a day, so customers never get
-// disconnected. A token that Meta rejects (password changed, access
-// revoked, already expired) flags the account as RECONNECT_NEEDED,
-// which shows the "Reconnect" button in Settings.
-// ============================================================
+
 const prisma = require("../config/prisma");
 const { encryptSecret, decryptSecret } = require("../utils/secretCrypto");
 const ig = require("../services/instagramService");

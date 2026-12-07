@@ -4,16 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import ConfirmModal from "../common/ConfirmModal";
 
-// ============================================================
-// AVATAR
-// Shows the COMPANY LOGO (user.companyLogo) - there is no separate
-// profile photo any more. When an admin changes the company logo in
-// Profile Settings, it shows up here too.
-// Falls back to the user's initial in a green circle, and finally to
-// the generic icon if no name exists.
-// Background: WHITE when a logo is shown (so transparent PNGs look
-// clean), GREEN only for the initial / icon fallback.
-// ============================================================
 function ProfileAvatar({ user, size = "h-11 w-11" }) {
   const [imgError, setImgError] = useState(false);
 

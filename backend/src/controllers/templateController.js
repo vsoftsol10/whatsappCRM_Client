@@ -1,6 +1,4 @@
 
-
-
 const prisma = require("../config/prisma");
 const { generateTemplate } = require("../services/geminiService");
 const {

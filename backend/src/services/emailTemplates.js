@@ -1,19 +1,3 @@
-// backend/src/services/emailTemplates.js   (NEW FILE)
-//
-// Shared layout for every email the CRM sends (employee credentials,
-// password reset). Only the DESIGN lives here - sending logic stays in
-// emailService.js and passwordResetEmail.js.
-//
-// Simple, professional layout: centered logo, heading, text, optional
-// details box, one button, small note, fallback link, sign-off.
-// Built with tables + inline CSS so it looks right in Gmail, Outlook,
-// Apple Mail and on phones.
-//
-// LOGO: loaded from your frontend's public folder
-//   <FRONTEND_URL>/email-logo.png
-// (put frontend/public/email-logo.png on the server). To use a different
-// image, set EMAIL_LOGO_URL in backend/.env to its full https:// address.
-
 const { buildFrontendUrl } = require("../utils/frontendUrl");
 
 const BRAND_NAME = "Vatup CRM";

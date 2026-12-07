@@ -2,17 +2,28 @@
 
 import apiClient from "./apiClient";
 
+// options (all optional - without them the full list comes back, as before):
+//   page, limit      -> one page of customers (+ pagination info)
+//   withStats        -> also return the KPI counts (total / whatsapp / ...)
+//   idsOnly          -> only the ids of every matching customer
 export const getCustomers = async (
   status = "",
   search = "",
   serviceId = "",
+  options = {},
 ) => {
+  const { page, limit, withStats, idsOnly } = options || {};
+
   const response = await apiClient.get("/api/customers", {
     params: {
       status,
       search,
       // optional: a service id, or "NONE" for customers without a service
       serviceId,
+      page,
+      limit,
+      withStats: withStats ? "true" : undefined,
+      idsOnly: idsOnly ? "true" : undefined,
     },
   });
 
