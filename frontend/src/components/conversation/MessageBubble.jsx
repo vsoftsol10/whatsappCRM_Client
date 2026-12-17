@@ -50,6 +50,28 @@
 //     }
 //   };
 
+//   // 👈 NEW: a campaign document carries a body text (normal documents only
+//   // carry the file name), so show the text under the file card too.
+//   const isDocWithBody =
+//     message.messageType === "DOCUMENT" &&
+//     !!message.imageUrl &&
+//     !!message.content &&
+//     (message.content.includes("\n") || message.content.length > 80);
+
+//   const documentLabel = isDocWithBody
+//     ? (() => {
+//         try {
+//           return (
+//             decodeURIComponent(
+//               message.imageUrl.split("?")[0].split("/").pop() || ""
+//             ) || "Document"
+//           );
+//         } catch {
+//           return "Document";
+//         }
+//       })()
+//     : message.content || "Document";
+
 //   const handleCopy = () => {
 //     navigator.clipboard.writeText(message.content || "");
 //     setShowMenu(false);
@@ -121,7 +143,7 @@
 //             >
 //               <FaFileAlt className="shrink-0 text-xl text-[#128C7E]" />
 //               <span className="min-w-0 break-all text-sm text-gray-700">
-//                 {message.content || "Document"}
+//                 {documentLabel}
 //               </span>
 //             </a>
 //           ) : (
@@ -135,7 +157,8 @@
 //         {/* Message + Time */}
 //         <div className="px-4 py-2">
 //           {message.content &&
-//             !(message.imageUrl && message.messageType === "DOCUMENT") && (
+//             (!(message.imageUrl && message.messageType === "DOCUMENT") ||
+//               isDocWithBody) && (
 //               <p className="break-words text-sm leading-relaxed whitespace-pre-wrap">
 //                 <LinkifiedText text={message.content} linkClassName="text-blue-600" />
 //               </p>
@@ -173,6 +196,9 @@
 
 
 
+
+
+
 import { useState, useRef, useEffect } from "react";
 import {
   FaCheck,
@@ -180,6 +206,7 @@ import {
   FaEllipsisV,
   FaRegCopy,
   FaFileAlt,
+  FaExclamationCircle,
 } from "react-icons/fa";
 import LinkifiedText from "./LinkifiedText";
 // 👈 NEW: shows the template buttons (call / website / quick reply / copy code)
@@ -219,6 +246,15 @@ function MessageBubble({ message }) {
 
       case "DELIVERED":
         return <FaCheckDouble className="text-gray-400 text-xs" />;
+
+      // NEW: message was not delivered (red mark, like WhatsApp)
+      case "FAILED":
+        return (
+          <FaExclamationCircle
+            className="text-red-500 text-xs"
+            aria-label="Not delivered"
+          />
+        );
 
       default:
         return <FaCheck className="text-gray-400 text-xs" />;
@@ -360,6 +396,14 @@ function MessageBubble({ message }) {
 
             {isOutgoing && renderStatusIcon()}
           </div>
+
+          {/* NEW: why the message was not delivered */}
+          {isOutgoing && message.status === "FAILED" && (
+            <p className="mt-1 break-words text-right text-[11px] font-medium text-red-600">
+              Not delivered
+              {message.failureReason ? `: ${message.failureReason}` : ""}
+            </p>
+          )}
         </div>
       </div>
     </div>

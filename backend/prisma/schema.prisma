@@ -1021,6 +1021,7 @@ model CampaignRecipient {
   @@index([campaignId])
   @@index([customerId])
   @@index([status])
+  @@index([whatsappMessageId]) // NEW: webhook finds the recipient by Meta message id
 }
 
 //////////////////////////////////////////////////////
