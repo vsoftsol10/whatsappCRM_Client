@@ -1,6 +1,3 @@
-
-
-
 const dns = require("dns");
 dns.setDefaultResultOrder("ipv4first");
 
@@ -135,6 +132,13 @@ app.use(
 );
 
 // Public lead routes
+// helmet() sets Cross-Origin-Resource-Policy: same-origin, which makes browsers
+// refuse to load /api/public/widget.js on customers' websites. These public
+// routes are meant to be used cross-origin, so allow it for this path only.
+app.use("/api/public", (req, res, next) => {
+  res.set("Cross-Origin-Resource-Policy", "cross-origin");
+  next();
+});
 app.use("/api/public", publicLeadRoutes);
 
 // CORS configuration
